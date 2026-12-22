@@ -7,13 +7,21 @@ import { useRouter } from 'next/navigation';
 import { vapi } from '@/lib/vapi.sdk';
 import { interviewer } from "@/constants"
 import { createFeedBack } from '@/lib/actions/general.action';
+import UserAvatar from './UserAvatar';
+import { toast } from 'sonner';
+import InterviewerRobot from '@/components/InterviewerRobot';
+import type { RobotMood } from '@/components/Robot3D';
 
 interface AgentProps {
     userName: string;
     userId: string;
-    interviewId?: string;      // ← was missing from the interface
+    interviewId?: string;
     type: string;
-    questions?: string[];      // ← was missing from the interface
+    questions?: string[];
+    role?: string;
+    level?: string;
+    techstack?: string[];
+    interviewType?: string;
 }
 
 enum CallStatus {
@@ -28,7 +36,7 @@ interface SavedMessage {
     content: string;
 }
 
-const Agent = ({ userName, userId, type, interviewId, questions }: AgentProps) => {
+const Agent = ({ userName, userId, type, interviewId, questions, role, level, techstack, interviewType }: AgentProps) => {
     const router = useRouter();
 
     const [isSpeaking, setIsSpeaking] = useState(false);
@@ -50,7 +58,12 @@ const Agent = ({ userName, userId, type, interviewId, questions }: AgentProps) =
         }
         const onSpeechStart = () => setIsSpeaking(true);
         const onSpeechEnd = () => setIsSpeaking(false);
-        const onError = (error: Error) => console.log('Error', error);
+        const onError = (error: Error) => {
+            console.log('Error', error);
+            setCallStatus(CallStatus.INACTIVE);
+            setIsSpeaking(false);
+            toast.error('Could not connect. Use localhost or HTTPS and allow microphone access, then try again.');
+        };
 
         vapi.on('call-start', onCallStart);
         vapi.on('call-end', onCallEnd);
@@ -70,7 +83,7 @@ const Agent = ({ userName, userId, type, interviewId, questions }: AgentProps) =
     }, [])
 
     const handleGenerateFeedback = async (msgs: SavedMessage[]) => {
-        if (feedbackGenerated.current) return;     // ← prevent duplicate feedback docs
+        if (feedbackGenerated.current) return;     // prevent duplicate feedback docs
         feedbackGenerated.current = true;
 
         const { success, feedbackId: id } = await createFeedBack({
@@ -88,7 +101,7 @@ const Agent = ({ userName, userId, type, interviewId, questions }: AgentProps) =
     }
 
     useEffect(() => {
-        if (callStatus !== CallStatus.FINISHED) return;   // ← guard: only run when finished
+        if (callStatus !== CallStatus.FINISHED) return;   // only run when finished
 
         if (type === 'generate') {
             router.push('/')
@@ -96,10 +109,23 @@ const Agent = ({ userName, userId, type, interviewId, questions }: AgentProps) =
             handleGenerateFeedback(messages);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [callStatus, type])    // ← removed `messages` — it was re-triggering the effect
+    }, [callStatus, type])
 
     const handleCall = async () => {
+        if (!window.isSecureContext) {
+            toast.error('Microphone needs a secure page. Open http://localhost:3000 instead of the LAN IP address.');
+            return;
+        }
         setCallStatus(CallStatus.CONNECTING);
+        window.setTimeout(() => {
+            setCallStatus((current) => {
+                if (current === CallStatus.CONNECTING) {
+                    toast.error('Connection timed out. Check microphone permission and try again.');
+                    return CallStatus.INACTIVE;
+                }
+                return current;
+            });
+        }, 20000);
 
         if (type === 'generate') {
             await vapi.start(process.env.NEXT_PUBLIC_VAPI_SQUAD_ID!, {
@@ -112,11 +138,16 @@ const Agent = ({ userName, userId, type, interviewId, questions }: AgentProps) =
             let formattedQuestions = '';
             if (questions) {
                 formattedQuestions = questions
-                    .map((question) => `-${question}`)
+                    .map((question, index) => `${index + 1}. ${question}`)
                     .join('\n');
             }
-            await vapi.start(interviewer, {          // ← was the string 'interviewer' — use the constant you imported
+            await vapi.start(interviewer, {
                 variableValues: {
+                    username: userName,
+                    role: role ?? 'Software Developer',
+                    level: level ?? 'junior',
+                    type: interviewType ?? 'mixed',
+                    techstack: techstack?.join(', ') ?? 'general software development',
                     questions: formattedQuestions
                 }
             })
@@ -131,26 +162,53 @@ const Agent = ({ userName, userId, type, interviewId, questions }: AgentProps) =
     const latestMessage = messages[messages.length - 1]?.content;
     const isCallInactiveOrFinished = callStatus === CallStatus.INACTIVE || callStatus === CallStatus.FINISHED;
 
+    // what the 3D robot should be doing
+    const mood: RobotMood =
+        callStatus === CallStatus.CONNECTING
+            ? 'connecting'
+            : callStatus === CallStatus.ACTIVE
+                ? (isSpeaking ? 'speaking' : 'listening')
+                : 'idle';
+
     return (
         <>
-            <div className="call-view">
-                <div className="card-interviewer">
-                    <div className="avatar">
-                        <Image src="/ai-avatar.png" alt="vapi" width={65} height={54} className="object-cover" />
-                        {isSpeaking && <span className="animate-speak" />}
+            <div className="call-view liquid-call">
+                <div className="card-interviewer liquid-call__robot">
+                    <span className={`liquid-call__status liquid-call__status--${mood}`}>
+                        {callStatus === CallStatus.CONNECTING
+                            ? 'Connecting…'
+                            : callStatus === CallStatus.ACTIVE
+                                ? (isSpeaking ? 'AI is speaking' : 'Listening to you')
+                                : 'Ready when you are'}
+                    </span>
+                    <div className="h-[260px] w-full max-w-[260px]">
+                        <InterviewerRobot
+                            mood={mood}
+                            waveKey={callStatus === CallStatus.ACTIVE ? 1 : 0}
+                            className="h-full w-full"
+                            fallback={
+                                <div className="avatar">
+                                    <Image src="/ai-avatar.png" alt="vapi" width={65} height={54} className="object-cover" />
+                                    {isSpeaking && <span className="animate-speak" />}
+                                </div>
+                            }
+                        />
                     </div>
                     <h3>AI Interviewer</h3>
+                    <div className={`liquid-call__wave ${isSpeaking ? 'is-speaking' : ''}`} aria-hidden="true">
+                        <span /><span /><span /><span /><span /><span /><span />
+                    </div>
                 </div>
-                <div className="card-border">
+                <div className="card-border liquid-call__user">
                     <div className="card-content">
-                        <Image src="/user-avatar.png" alt="user avatar" width={540} height={540} className="rounded-full object-cover size-[120px]" />
+                        <UserAvatar name={userName} size={120} />
                         <h3>{userName}</h3>
                     </div>
                 </div>
             </div>
 
             {messages.length > 0 && (
-                <div className="transcript-border">
+                <div className="transcript-border liquid-transcript">
                     <div className="transcript">
                         <p key={latestMessage} className={cn('transition-opacity duration-500 opacity-0', 'animate-fadeIn opacity-100')}>
                             {latestMessage}
@@ -161,15 +219,15 @@ const Agent = ({ userName, userId, type, interviewId, questions }: AgentProps) =
 
             <div className="w-full flex justify-center">
                 {callStatus !== CallStatus.ACTIVE ? (
-                    <button className="relative btn-call" onClick={handleCall}>
+                    <button className="relative btn-call liquid-call__start" onClick={handleCall}>
                         <span className={cn('absolute animate-ping rounded-full opacity-75', callStatus !== CallStatus.CONNECTING && 'hidden')} />
                         <span>
-                            {isCallInactiveOrFinished ? 'Call' : '...'}
+                            {isCallInactiveOrFinished ? 'Start interview' : 'Connecting…'}
                         </span>
                     </button>
                 ) : (
-                    <button className="btn-disconnect" onClick={handleDisconnect}>
-                        End
+                    <button className="btn-disconnect liquid-call__end" onClick={handleDisconnect}>
+                        End interview
                     </button>
                 )}
             </div>

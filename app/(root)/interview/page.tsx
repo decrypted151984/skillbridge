@@ -7,7 +7,7 @@ const page = async () => {
   const user = await getCurrentUser();
 
   if (!user) {
-    redirect('/sign-in'); // or wherever your login page is
+    redirect('/sign-in');
   }
 
   return (

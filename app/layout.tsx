@@ -3,6 +3,7 @@ import { Mona_Sans, Geist } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Toaster } from "sonner";
+import FloatingRobot from "@/components/FloatingRobot";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
@@ -11,11 +12,44 @@ const monaSans = Mona_Sans({
   subsets: ["latin"],
 });
 
-
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const metadata: Metadata = {
-  title: "PrepWise",
-  description: "An AI powrered mock interview platform that helps you prepare for your next interview. ",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "SkillBridge — AI Mock Interviews",
+    template: "%s | SkillBridge",
+  },
+  description:
+    "Practice job interviews with a talking AI interviewer and get instant, honest feedback. Your next interview starts here.",
+  keywords: ["AI mock interview", "interview practice", "SkillBridge", "voice interview", "interview feedback"],
+  authors: [{ name: "Sandeep" }],
+  openGraph: {
+    type: "website",
+    siteName: "SkillBridge",
+    title: "SkillBridge — AI Mock Interviews",
+    description:
+      "Practice with a talking AI interviewer and get instant, honest feedback. Your next interview starts here.",
+    url: siteUrl,
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "SkillBridge AI mock interview platform with talking robot interviewer",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "SkillBridge — AI Mock Interviews",
+    description:
+      "Practice with a talking AI interviewer and get instant, honest feedback.",
+    images: ["/og-image.png"],
+  },
+  icons: {
+    icon: "/logo.svg",
+  },
 };
 
 export default function RootLayout({
@@ -24,13 +58,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className="dark"
-    >
-      <body className={`${monaSans.className} antialiased pattern`}>{children}
-        <Toaster />
+    <html lang="en">
+      <body className={`${monaSans.className} antialiased`}>
+        {children}
+        <FloatingRobot />
+        <Toaster theme="light" />
       </body>
-          </html>
+    </html>
   );
 }

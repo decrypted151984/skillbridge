@@ -13,10 +13,10 @@ const InterviewCard = ({id ,userId,role,type,techstack,createdAt}:InterviewCardP
   const normalizedType=/mix/gi.test(type)? 'Mixed' : type;
   const formattedDate = dayjs(feedback?.createdAt || createdAt || Date.now()).format('MMM D,YYYY');
     return (
-    <div className="card-border w-90 max-sm:w-full min-h-96">
+    <div className="card-border liquid-card w-90 max-sm:w-full min-h-96">
       <div className="card-interview">
         <div>
-            <div className="absolute top-0 right-0 w-fit px-4 py-2 rounded-bl-lg bg-light-600">
+            <div className="liquid-card__badge">
                <p className="badge-text">{normalizedType} </p>
             </div>
             <Image src={getRandomInterviewCover()} alt="cover image" width={90} height={90} className="rounded-full object-fit"/>

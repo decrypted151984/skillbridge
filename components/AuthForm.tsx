@@ -11,14 +11,18 @@ import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
 import FormField from "@/components/FormField"
 import { auth } from "@/firebase/client"
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth"
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
+} from "firebase/auth"
 import { signIn, signUp } from "@/lib/actions/auth.action"
 
 const authFormSchema = (type: FormType) => {
   return z.object({
     name: type === 'sign-up' ? z.string().min(3) : z.string().optional(),
     email: z.string().email(),
-    password: z.string().min(3),
+    password: z.string().min(6, "Password must be at least 6 characters"),
   })
 }
 
@@ -40,6 +44,9 @@ const AuthForm = ({ type }: { type: FormType }) => {
         const { name, email, password } = values;
         const userCredentials = await createUserWithEmailAndPassword(auth, email, password);
 
+        // send verification email right after account creation
+        await sendEmailVerification(userCredentials.user);
+
         const result = await signUp({
           uid: userCredentials.user.uid,
           name: name!,
@@ -52,11 +59,18 @@ const AuthForm = ({ type }: { type: FormType }) => {
           return;
         }
 
-        toast.success('Account Created Successfully. Please sign in.');
+        toast.success('Account created! Please check your email to verify your account before signing in.');
         router.push('/sign-in');
       } else {
         const { email, password } = values;
         const userCredentials = await signInWithEmailAndPassword(auth, email, password);
+
+        // block sign-in until email is verified
+        if (!userCredentials.user.emailVerified) {
+          toast.error('Please verify your email before signing in. Check your inbox for the verification link.');
+          await auth.signOut(); // prevent a lingering client-side session
+          return;
+        }
 
         const idToken = await userCredentials.user.getIdToken();
         if (!idToken) {
@@ -64,35 +78,100 @@ const AuthForm = ({ type }: { type: FormType }) => {
           return;
         }
 
-        await signIn({ email, idToken })
+        const result = await signIn({ email, idToken })
+        if (!result?.success) {
+          toast.error(result?.message ?? 'Sign In failed.');
+          return;
+        }
 
         toast.success('Sign in successfully.');
         router.push('/');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.log(error);
-      toast.error(`There was an error: ${error}`);
+      switch (error?.code) {
+        case 'auth/email-already-in-use':
+          toast.error('This email is already registered. Please sign in instead.');
+          break;
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+        case 'auth/user-not-found':
+          toast.error('Incorrect email or password.');
+          break;
+        case 'auth/weak-password':
+          toast.error('Password is too weak. Use at least 6 characters.');
+          break;
+        case 'auth/too-many-requests':
+          toast.error('Too many attempts. Please try again later.');
+          break;
+        default:
+          toast.error('Something went wrong. Please try again.');
+      }
     }
   }
 
   const isSignIn = type === 'sign-in';
 
   return (
-    <div className="card-border lg:min-w-141.5">
-      <div className="flex flex-col gap-6 card py-14 px-10">
-        <div className="flex flex-row gap-2 justify-center">
-          <Image src="/logo.svg" alt="logo" height={32} width={38} />
-          <h2 className="text-primary-100">SkillBridge</h2>
+    <section className={`liquid-auth ${isSignIn ? 'liquid-auth--sign-in' : 'liquid-auth--sign-up'}`}>
+      <aside className="liquid-auth__panel">
+        <div className="liquid-auth__brand">
+          <Image src="/logo.svg" alt="SkillBridge logo" height={34} width={40} />
+          <span>SkillBridge</span>
         </div>
-        <h3>Practice Job Interviews with AI</h3>
+
+        <div className="liquid-auth__panel-copy">
+          <p className="liquid-auth__eyebrow">
+            {isSignIn ? 'Welcome back' : 'Hello, friend'}
+          </p>
+          <h2>
+            {isSignIn
+              ? 'Your next interview starts here.'
+              : 'Start practising with your AI interviewer.'}
+          </h2>
+          <p>
+            {isSignIn
+              ? 'Pick up your practice, review feedback, and walk in ready.'
+              : 'Create your account and get instant, honest feedback after every mock interview.'}
+          </p>
+          <Link
+            href={isSignIn ? '/sign-up' : '/sign-in'}
+            className="liquid-auth__switch"
+          >
+            {isSignIn ? 'Create account' : 'Sign in'}
+          </Link>
+        </div>
+
+        <div className="liquid-auth__orb liquid-auth__orb--one" aria-hidden="true" />
+        <div className="liquid-auth__orb liquid-auth__orb--two" aria-hidden="true" />
+        <svg
+          className="liquid-auth__wave"
+          viewBox="0 0 120 640"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0,0 C72,90 18,190 58,285 C96,375 28,470 72,640 L0,640 Z" />
+        </svg>
+      </aside>
+
+      <div className="liquid-auth__form-wrap">
+        <div className="liquid-auth__mobile-brand">
+          <Image src="/logo.svg" alt="SkillBridge logo" height={32} width={38} />
+          <span>SkillBridge</span>
+        </div>
+
+        <h1>{isSignIn ? 'Sign in' : 'Create account'}</h1>
+        <p className="liquid-auth__subtitle">
+          Practice job interviews with AI and get instant feedback.
+        </p>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="w-full space-y-6 mt-4 form">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="liquid-auth__form form">
             {!isSignIn && (
               <FormField
                 control={form.control}
                 name="name"
-                label="Name"
+                label="Full name"
                 placeholder="Enter your name"
                 type="text"
               />
@@ -100,7 +179,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
             <FormField
               control={form.control}
               name="email"
-              label="Email"
+              label="Email address"
               placeholder="Enter your email"
               type="email"
             />
@@ -111,19 +190,27 @@ const AuthForm = ({ type }: { type: FormType }) => {
               placeholder="Enter your password"
               type="password"
             />
-            <Button className="btn" type="submit">
-              {isSignIn ? 'Sign in' : 'Create an Account'}
+
+            {isSignIn && (
+              <div className="liquid-auth__forgot">
+                <Link href="/forgot-password">Forgot password?</Link>
+              </div>
+            )}
+
+            <Button className="liquid-auth__submit" type="submit">
+              {isSignIn ? 'Sign in' : 'Create account'}
             </Button>
           </form>
         </Form>
-        <p className="text-center">
+
+        <p className="liquid-auth__alternate">
           {isSignIn ? 'No account yet?' : 'Have an account already?'}
-          <Link href={!isSignIn ? '/sign-in' : '/sign-up'} className="font-bold text-user-primary ml-1">
-            {!isSignIn ? "Sign in" : "Sign up"}
+          <Link href={isSignIn ? '/sign-up' : '/sign-in'}>
+            {isSignIn ? 'Sign up' : 'Sign in'}
           </Link>
         </p>
       </div>
-    </div>
+    </section>
   )
 }
 
