@@ -14,7 +14,6 @@ import { auth } from "@/firebase/client"
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  sendEmailVerification,
 } from "firebase/auth"
 import { signIn, signUp } from "@/lib/actions/auth.action"
 
@@ -44,9 +43,6 @@ const AuthForm = ({ type }: { type: FormType }) => {
         const { name, email, password } = values;
         const userCredentials = await createUserWithEmailAndPassword(auth, email, password);
 
-        // send verification email right after account creation
-        await sendEmailVerification(userCredentials.user);
-
         const result = await signUp({
           uid: userCredentials.user.uid,
           name: name!,
@@ -59,16 +55,28 @@ const AuthForm = ({ type }: { type: FormType }) => {
           return;
         }
 
-        toast.success('Account created! Please check your email to verify your account before signing in.');
-        router.push('/sign-in');
+        // ReadX-style email OTP verification
+        await fetch('/api/auth/send-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, name }),
+        });
+        toast.success('Account created! Enter the 6-digit code sent to your email.');
+        router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
       } else {
         const { email, password } = values;
         const userCredentials = await signInWithEmailAndPassword(auth, email, password);
 
         // block sign-in until email is verified
         if (!userCredentials.user.emailVerified) {
-          toast.error('Please verify your email before signing in. Check your inbox for the verification link.');
-          await auth.signOut(); // prevent a lingering client-side session
+          await fetch('/api/auth/send-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+          toast.error('Please verify your email first. We sent a 6-digit code to your inbox.');
+          await auth.signOut();
+          router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
           return;
         }
 
