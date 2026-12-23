@@ -56,12 +56,17 @@ const AuthForm = ({ type }: { type: FormType }) => {
         }
 
         // ReadX-style email OTP verification
-        await fetch('/api/auth/send-otp', {
+        const otpRes = await fetch('/api/auth/send-otp', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, name }),
         });
-        toast.success('Account created! Enter the 6-digit code sent to your email.');
+        const otpData = await otpRes.json().catch(() => null);
+        if (!otpRes.ok || !otpData?.success) {
+          toast.error(otpData?.message ?? 'Account created, but verification email failed. Use Resend on the next screen.');
+        } else {
+          toast.success('Account created! Enter the 6-digit code sent to your email.');
+        }
         router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
       } else {
         const { email, password } = values;

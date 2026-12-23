@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+
 
 export default function VerifyOtpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") ?? "";
-  const [otp, setOtp] = useState("");
+  const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
   const [loading, setLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
@@ -23,13 +23,14 @@ export default function VerifyOtpForm() {
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
-    if (otp.trim().length !== 6) return toast.error("Enter the 6-digit code from your email.");
+    const otp = digits.join("");
+    if (otp.length !== 6) return toast.error("Enter the 6-digit code from your email.");
     setLoading(true);
     try {
       const res = await fetch("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, otp: otp.trim() }),
+        body: JSON.stringify({ email, otp }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) return toast.error(data.message ?? "Verification failed.");
@@ -75,14 +76,45 @@ export default function VerifyOtpForm() {
         <h1>Enter verification code</h1>
         <p className="liquid-auth__subtitle">Check your inbox{email ? ` for ${email}` : ""} and enter the code below.</p>
         <form onSubmit={verify} className="liquid-auth__form form">
-          <Input
-            value={otp}
-            onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            placeholder="123456"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            style={{ textAlign: "center", fontSize: 28, letterSpacing: 10, fontWeight: 800 }}
-          />
+          <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
+            {digits.map((digit, i) => (
+              <input
+                key={i}
+                id={`otp-${i}`}
+                value={digit}
+                inputMode="numeric"
+                autoComplete={i === 0 ? "one-time-code" : "off"}
+                maxLength={1}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/\D/g, "").slice(-1);
+                  const next = [...digits];
+                  next[i] = value;
+                  setDigits(next);
+                  if (value && i < 5) document.getElementById(`otp-${i + 1}`)?.focus();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Backspace" && !digits[i] && i > 0) {
+                    document.getElementById(`otp-${i - 1}`)?.focus();
+                  }
+                }}
+                onPaste={(e) => {
+                  e.preventDefault();
+                  const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+                  if (!pasted) return;
+                  const next = Array(6).fill("");
+                  pasted.split("").forEach((d, idx) => (next[idx] = d));
+                  setDigits(next);
+                  document.getElementById(`otp-${Math.min(pasted.length, 5)}`)?.focus();
+                }}
+                style={{
+                  width: 52, height: 62, textAlign: "center", fontSize: 26, fontWeight: 800,
+                  color: "#0b2a6b", background: "linear-gradient(180deg,#ffffff,#eaf3ff)",
+                  border: "2px solid rgba(20,99,230,.35)", borderRadius: 14,
+                  boxShadow: "inset 0 2px 0 #fff, 0 8px 18px rgba(20,99,230,.16)", outline: "none",
+                }}
+              />
+            ))}
+          </div>
           <Button className="liquid-auth__submit" type="submit" disabled={loading}>
             {loading ? "Verifying…" : "Verify email"}
           </Button>
