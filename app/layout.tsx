@@ -12,7 +12,7 @@ const monaSans = Mona_Sans({
   subsets: ["latin"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://skillbridge-beige-gamma.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     url: siteUrl,
     images: [
       {
-        url: "/og-image.png",
+        url: "/og-image.jpg",
         width: 1200,
         height: 630,
         alt: "SkillBridge AI mock interview platform with talking robot interviewer",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     title: "SkillBridge — AI Mock Interviews",
     description:
       "Practice with a talking AI interviewer and get instant, honest feedback.",
-    images: ["/og-image.png"],
+    images: ["/og-image.jpg"],
   },
   icons: {
     icon: "/logo.svg",
