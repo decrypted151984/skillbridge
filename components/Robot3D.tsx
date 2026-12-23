@@ -15,10 +15,10 @@ interface RobotProps {
   fallback?: ReactNode; // shown if the browser has no WebGL
 }
 
-const BODY = "#eaf3ff";
-const ACCENT = "#1463e6";
-const FACE = "#0b2a6b";
-const GLOW = "#56deff";
+const BODY = "#cac5fe";
+const ACCENT = "#6c5ce7";
+const FACE = "#0d0e1a";
+const GLOW = "#7df9ff";
 const WAVE_TIME = 2.2;
 const BAR_X = [-0.28, -0.14, 0, 0.14, 0.28];
 
@@ -299,9 +299,9 @@ const Robot3D = ({ mood = "idle", waveKey = 0, className = "", fallback = null }
         gl={{ antialias: true, alpha: true }}
       >
         <ambientLight intensity={0.5} />
-        <hemisphereLight args={["#eaf6ff", "#0241aa", 0.65]} />
+        <hemisphereLight args={["#dddfff", "#1b1840", 0.6]} />
         <directionalLight position={[3, 4, 5]} intensity={1.8} />
-        <pointLight position={[-3, 1, 3]} intensity={30} color="#3eabe4" />
+        <pointLight position={[-3, 1, 3]} intensity={30} color="#8b7bff" />
         <RobotModel mood={mood} waveKey={waveKey} />
       </Canvas>
     </div>

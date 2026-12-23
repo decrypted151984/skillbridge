@@ -29,8 +29,8 @@ const HeroRobot = () => {
       <div ref={tiltRef} className="robot-tilt relative">
         <div className="robot-float">
           <Image
-            src="/orange-robot.png"
-            alt="Orange SkillBridge robot"
+            src="/robot.png"
+            alt="robo-dude"
             width={400}
             height={400}
             priority

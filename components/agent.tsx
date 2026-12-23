@@ -62,7 +62,8 @@ const Agent = ({ userName, userId, type, interviewId, questions, role, level, te
             console.log('Error', error);
             setCallStatus(CallStatus.INACTIVE);
             setIsSpeaking(false);
-            toast.error('Could not connect. Use localhost or HTTPS and allow microphone access, then try again.');
+            const detail = (error as any)?.errorMsg || (error as any)?.message || (error as any)?.error?.message || 'unknown error';
+            toast.error(`Could not connect: ${detail}`);
         };
 
         vapi.on('call-start', onCallStart);
@@ -73,12 +74,12 @@ const Agent = ({ userName, userId, type, interviewId, questions, role, level, te
         vapi.on('error', onError);
 
         return () => {
-            vapi.off('call-start', onCallStart);
-            vapi.off('call-end', onCallEnd);
-            vapi.off('message', onMessage);
-            vapi.off('speech-start', onSpeechStart);
-            vapi.off('speech-end', onSpeechEnd);
-            vapi.off('error', onError);
+            vapi.removeListener('call-start', onCallStart);
+            vapi.removeListener('call-end', onCallEnd);
+            vapi.removeListener('message', onMessage);
+            vapi.removeListener('speech-start', onSpeechStart);
+            vapi.removeListener('speech-end', onSpeechEnd);
+            vapi.removeListener('error', onError);
         }
     }, [])
 
@@ -127,8 +128,14 @@ const Agent = ({ userName, userId, type, interviewId, questions, role, level, te
             });
         }, 20000);
 
+        try {
         if (type === 'generate') {
-            await vapi.start(process.env.NEXT_PUBLIC_VAPI_SQUAD_ID!, {
+            if (!process.env.NEXT_PUBLIC_VAPI_SQUAD_ID) {
+                setCallStatus(CallStatus.INACTIVE);
+                toast.error('Missing NEXT_PUBLIC_VAPI_SQUAD_ID in environment variables.');
+                return;
+            }
+            await vapi.start(process.env.NEXT_PUBLIC_VAPI_SQUAD_ID, {
                 variableValues: {
                     username: userName,
                     userid: userId,
@@ -151,6 +158,13 @@ const Agent = ({ userName, userId, type, interviewId, questions, role, level, te
                     questions: formattedQuestions
                 }
             })
+        }
+        } catch (error) {
+            console.log('Error starting call', error);
+            setCallStatus(CallStatus.INACTIVE);
+            setIsSpeaking(false);
+            const detail = (error as any)?.errorMsg || (error as any)?.message || 'unknown error';
+            toast.error(`Could not start the call: ${detail}`);
         }
     }
 
@@ -182,7 +196,7 @@ const Agent = ({ userName, userId, type, interviewId, questions, role, level, te
                                 : 'Ready when you are'}
                     </span>
                     <div className="h-[260px] w-full max-w-[260px]">
-                        <InterviewerRobot
+                        <InterviewerRobot greeting={userName}
                             mood={mood}
                             waveKey={callStatus === CallStatus.ACTIVE ? 1 : 0}
                             className="h-full w-full"

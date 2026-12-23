@@ -89,7 +89,7 @@ const FloatingRobot = () => {
         type="button"
         onClick={show}
         aria-label="Show AI interviewer"
-        className="fixed bottom-4 right-4 z-40 hidden size-12 cursor-pointer items-center justify-center rounded-full bg-[#0258df] text-sm font-bold text-white shadow-lg sm:flex"
+        className="fixed bottom-4 right-4 z-40 hidden size-12 cursor-pointer items-center justify-center rounded-full blue-gradient text-sm font-bold text-dark-100 shadow-lg sm:flex"
       >
         AI
       </button>
@@ -99,7 +99,7 @@ const FloatingRobot = () => {
   return (
     <div className="group fixed bottom-2 right-4 z-40 hidden h-[230px] w-[190px] sm:block">
       {bubble && (
-        <div className="animate-fadeIn absolute right-[165px] top-6 w-52 rounded-2xl rounded-br-sm border border-[#b2e2ff] bg-white text-[#101828] px-4 py-3 shadow-lg">
+        <div className="animate-fadeIn absolute right-[165px] top-6 w-52 rounded-2xl rounded-br-sm border border-primary-200/30 bg-dark-300 px-4 py-3 shadow-lg">
           <p className="text-sm">{bubble}</p>
         </div>
       )}
@@ -108,7 +108,7 @@ const FloatingRobot = () => {
         type="button"
         onClick={hide}
         aria-label="Hide robot"
-        className="absolute right-1 top-1 z-10 flex size-6 cursor-pointer items-center justify-center rounded-full bg-white text-[#0258df] shadow opacity-0 transition-opacity group-hover:opacity-100"
+        className="absolute right-1 top-1 z-10 flex size-6 cursor-pointer items-center justify-center rounded-full bg-dark-200 text-light-100 opacity-0 transition-opacity group-hover:opacity-100"
       >
         <X size={14} />
       </button>
