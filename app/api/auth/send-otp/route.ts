@@ -41,6 +41,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, message: "Verification code sent to your email." });
   } catch (error: any) {
     console.error("send-otp error", error);
-    return NextResponse.json({ success: false, message: "Could not send verification code. Please try again." }, { status: 500 });
+    return NextResponse.json({ success: false, message: `Could not send verification code: ${error?.code || error?.message || "unknown error"}` }, { status: 500 });
   }
 }

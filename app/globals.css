@@ -1355,3 +1355,21 @@ p, li { color: #33507f; }
 .liquid-call__user h3 { color: var(--v3-navy); }
 .liquid-transcript .transcript { background: linear-gradient(180deg,#dfeeff,#eaf3ff); box-shadow: inset 0 3px 9px rgb(11 42 107 / 0.16); }
 .liquid-transcript p { color: var(--v3-navy); }
+
+/* Orange robot (Sandeep's pick) */
+.orange-robot-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+.orange-robot { width: 100%; height: 100%; max-height: 100%; display: flex; align-items: center; justify-content: center; animation: orange-bob 3.2s ease-in-out infinite; transform-origin: 50% 85%; }
+.orange-robot img { filter: drop-shadow(0 22px 22px rgba(11,42,107,.35)); }
+.orange-robot--speaking { animation: orange-talk .55s ease-in-out infinite alternate; }
+.orange-robot--listening { animation: orange-listen 2.4s ease-in-out infinite; }
+.orange-robot--connecting { animation: orange-connect 1s ease-in-out infinite alternate; }
+@keyframes orange-bob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-10px) rotate(1.5deg); } }
+@keyframes orange-talk { from { transform: translateY(0) scale(1); } to { transform: translateY(-7px) scale(1.025); } }
+@keyframes orange-listen { 0%,100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg) translateY(-4px); } }
+@keyframes orange-connect { from { opacity: .55; transform: scale(.97); } to { opacity: 1; transform: scale(1.02); } }
+.orange-robot__bars { position: absolute; bottom: 4%; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; align-items: flex-end; height: 26px; }
+.orange-robot__bars span { width: 6px; border-radius: 999px; background: #ffb020; animation: orange-bar .5s ease-in-out infinite alternate; }
+.orange-robot__bars span:nth-child(2) { animation-delay: .08s; } .orange-robot__bars span:nth-child(3) { animation-delay: .16s; }
+.orange-robot__bars span:nth-child(4) { animation-delay: .24s; } .orange-robot__bars span:nth-child(5) { animation-delay: .32s; }
+@keyframes orange-bar { from { height: 7px; } to { height: 25px; } }
+@media (prefers-reduced-motion: reduce) { .orange-robot, .orange-robot__bars span { animation: none; } }

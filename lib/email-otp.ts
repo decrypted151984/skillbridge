@@ -62,7 +62,8 @@ export async function sendOtpMail(email: string, otp: string, name?: string) {
   </div></body></html>`;
 
   await transporter.sendMail({
-    from: process.env.EMAIL_USER,
+    from: `"SkillBridge" <${process.env.EMAIL_USER}>`,
+    replyTo: process.env.EMAIL_USER,
     to: email,
     subject: "Your SkillBridge verification code",
     text: `Your SkillBridge verification code is ${otp}. It is valid for 10 minutes.`,
